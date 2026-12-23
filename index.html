@@ -111,7 +111,7 @@ mark{background:linear-gradient(#0000 18%,#FFD93B 18% 88%,#0000 88%) right/0 100
 .back{border-radius:16px;padding:16px 20px;box-shadow:inset 0 0 0 3px var(--ink);font-size:24px}
 .eg{font-size:18px;color:var(--mute);text-align:center;margin-top:12px}
 #end{position:absolute;inset:0;z-index:4;padding:40px 70px;background:radial-gradient(ellipse at 50% 0,#3A2478,#140A2E 80%);color:var(--cream);opacity:0;pointer-events:none;transition:opacity .2s}
-#end.on{opacity:1;pointer-events:auto;transition:opacity .5s .7s}#end>h1{font-size:54px;line-height:1.2;color:var(--sun);outline:0}#end>p{font-size:27px}#end .go,#end .row0 .back{flex:none;padding:18px 40px;font-size:30px}#end .go{color:var(--ink)}#end .row0 .back{box-shadow:inset 0 0 0 3px var(--cream)}
+#end.on{opacity:1;pointer-events:auto;transition:opacity .5s}#end.wall{inset:auto 0 0;height:142px;padding:0 70px;background:none;display:flex;align-items:center;justify-content:space-between;gap:30px}#end.wall h1{font-size:50px;line-height:1.15;color:var(--sun);outline:0}#end.wall p{font-size:27px}#end>h1{font-size:54px;line-height:1.2;color:var(--sun);outline:0}#end>p{font-size:27px}#end .go,#end .row0 .back{flex:none;padding:18px 40px;font-size:30px}#end .go{color:var(--ink)}#end .row0 .back{box-shadow:inset 0 0 0 3px var(--cream)}
 .got{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;margin:20px 0 24px}.got .paper{position:relative;height:290px;padding:20px 26px;color:var(--ink);display:flex;flex-direction:column;gap:8px;font-size:28px;line-height:1.35}.got h2{position:static;font:400 30px/1.2 Lalezar;color:var(--mute);display:flex;gap:12px;align-items:center}.got h2 i{flex:none;width:42px;height:42px;border-radius:50%;background:var(--ink);color:var(--sun);font:400 25px/42px Lalezar;text-align:center}.got b{font:400 33px/1.2 Lalezar;color:var(--ink)}
 .got footer{margin-top:auto;display:flex;justify-content:space-between;align-items:center}.got em{font-style:normal;font-weight:800;font-size:24px;color:#0F5A31}.got em.up{color:#A32C06}.got button{font-size:23px;font-weight:800;color:var(--ink);border-radius:12px;padding:10px 18px;box-shadow:inset 0 0 0 3px var(--ink)}.got button:hover{background:var(--sun)}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01s!important;transition-delay:0s!important;animation-duration:.01s!important}}
@@ -362,7 +362,7 @@ function load(i,where=-1){
   $('zones').innerHTML=S().steps.map((s,i)=>`<section class="zone new" id="z${i}" data-k="${st}.${i}" inert style="left:${Z[i][0]}px;top:${Z[i][1]}px"></section>`).join('');S().steps.forEach((_,i)=>draw(i));
   history.replaceState(0,'','#'+(i+1));go(where);
 }
-function cam(i){ // -1 الحيطة كلها جنب الشرح، 6 النهاية بعرض الشاشة
+function cam(i){ // -1 الحيطة كلها جنب الشرح، 6 الحيطة كاملة، 7 الخلاصة
   const [cx,cy,s,vx,vy]=i<0?[1800,950,.305,585,450]:i>5?[1800,950,.392,800,392]:[Z[i][0]+598,Z[i][1]+523,1.02,585,450];
   $('cam').style.transform=`translate(${vx-cx*s}px,${vy-cy*s}px) scale(${s})`;
   $('lamp').style.setProperty('--lx',cx+'px');$('lamp').style.setProperty('--ly',cy+'px');
@@ -382,11 +382,11 @@ const SAVED='اتسجّل اختيارك. تقدر تغيّره، أو نكمّ�
 const isCh=()=>!!LEARN[st+'.'+at];
 function btns(){
   const ok=at<0||done.has(at);
-  $('btns').innerHTML=`<button class="go ${ok?'':'soft'}" data-a="${ok?'next':'auto'}">${at<0?'يلا نبدأ':!ok?isCh()?'اختاروا لي':'كمّلها عنّي':at===5?'شوف الخلاصة':'الخطوة الجاية'}</button>${at>=0?'<button class="back" data-a="prev">رجوع</button>':''}`;
+  $('btns').innerHTML=`<button class="go ${ok?'':'soft'}" data-a="${ok?'next':'auto'}">${at<0?'يلا نبدأ':!ok?isCh()?'اختاروا لي':'كمّلها عنّي':at===5?'شوف شغل المحطة':'الخطوة الجاية'}</button>${at>=0?'<button class="back" data-a="prev">رجوع</button>':''}`;
 }
 function go(i){gen++;busy=false;at=i;cam(i);
-  $('rail').classList.toggle('off',i>5);$('rail').inert=i>5;$('end').classList.toggle('on',i>5);$('end').inert=i<6;$('end').ariaHidden=i<6;$('strings').classList.toggle('on',i>5);
-  if(i>5)return finale();
+  $('rail').classList.toggle('off',i>5);$('rail').inert=i>5;$('end').classList.toggle('on',i>5);$('end').classList.toggle('wall',i===6);$('end').inert=i<6;$('end').ariaHidden=i<6;$('strings').classList.toggle('on',i>5);
+  if(i>5)return i>6?finale():work();
   rail();$('rail').querySelector('h1').focus({preventScroll:true});
   if(i>=0&&!done.has(i))K[step().k].enter?.(step(),zone());
 }
@@ -396,6 +396,13 @@ const choices=()=>S().steps.map((_,i)=>st+'.'+i).filter(k=>LEARN[k]);
 const found=s=>{if(s.k==='calc')return `بيفضل لك من الطلب ${N(margin())} ر.س قبل الإعلان.`;
   if(s.k==='money'){const c=Q.cpo??cost();if(c<1)return s.end;const n=month({...Q,cpo:c}).net;return `في الشهر: ${n>0?'هتكسب':n<0?'هتخسر':'لا مكسب ولا خسارة،'} ${N(Math.abs(n))} ر.س (مثال).`}
   return fill(s.sum||s.end)};
+// الحيطة كاملة والوقت اللي أخدته، وتفضل لحد ما نضغط
+const span=d=>{const [a,b]=d.match(/\d+/g)||[];if(!b)return 'الشغل ده مستمر معاك '+d;const n=b-a+1;return `الشغل ده بياخد ${n} ${n<11?'أيام':'يوم'}`};
+function work(){
+  const d=S().day;
+  $('end').innerHTML=`<div><h1 tabindex="-1">${span(d)}</h1><p>${/\d/.test(d)?`من ${d}، مدة تقديرية. `:''}وعملنا فيه: ${S().count}.</p></div><div class="row0"><button class="go" data-a="next">شوف الخلاصة</button><button class="back" data-a="prev">رجوع</button></div>`;
+  $('end').querySelector('h1').focus({preventScroll:true});
+}
 function finale(){
   if(!Q.done.includes(st))Q.done.push(st);save();
   const ks=choices();
@@ -455,6 +462,7 @@ addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('over').hidden&&$$('[data
 function fit(){const z=Math.min(innerWidth/1600,innerHeight/900);$('stage').style.transform=`translate(${(innerWidth-1600*z)/2}px,${(innerHeight-900*z)/2}px) scale(${z})`}
 addEventListener('resize',fit);fit();
 {const h=+location.hash.slice(1);ST[h-1]?load(h-1):start()}
+console.assert(span('يوم 1 إلى 5').endsWith('5 أيام')&&span('يوم 8 إلى 18').endsWith('11 يوم'),'مدة المحطة');
 console.assert(ST.length===10&&ST.every(s=>s.steps.length===6&&s.steps.at(-1).k==='pick'&&(!s.proof||CASE[s.proof])),'كل محطة 6 خطوات وآخرها خلاصة');
 console.assert(total.every(s=>K[s.k]&&list(s.src).every(k=>SRC[k])),'كل خطوة ليها شكل ومصدر');
 console.assert(month({budget:300,cpo:165,price:350},165).net===0&&month({budget:300,cpo:200,price:350},165).net<0&&month({budget:300,cpo:100,price:350},165).net===5850,'حساب المكسب');
