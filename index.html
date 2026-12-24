@@ -155,7 +155,7 @@ mark{background:linear-gradient(#0000 18%,#FFD93B 18% 88%,#0000 88%) right/0 100
 #over{position:absolute;inset:0;z-index:9;background:radial-gradient(ellipse at 50% 10%,#3A2478,#140A2E 80%);color:var(--cream);padding:56px 90px;overflow:hidden}#over[hidden]{display:none}#over h1{font-size:76px;outline:0;line-height:1.15}#over .lead{font-size:32px;line-height:1.5}
 #over .go{flex:none;color:var(--ink);padding:18px 44px;font-size:32px}#over .back{box-shadow:inset 0 0 0 3px var(--cream)}#over .bar{display:flex;gap:16px;align-items:center}
 .nm{width:620px;height:92px;border-radius:18px;border:0;padding:0 28px;font:800 36px Tajawal;margin:14px 0 34px;color:var(--ink);background:var(--cream);display:block}.nm:focus{outline:5px solid var(--fire)}
-.secs{display:grid;grid-template-columns:repeat(4,1fr);gap:24px;margin:14px 0 40px}.secs button{position:relative;height:290px;text-align:center;color:var(--ink);font:400 42px/1.2 Lalezar;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}.secs svg{height:160px}.secs [aria-pressed=true]{background:var(--sun);box-shadow:0 0 0 7px var(--fire)}
+.secs{display:grid;grid-template-columns:repeat(7,1fr);gap:18px;margin:14px 0 40px}.secs button{position:relative;height:270px;text-align:center;color:var(--ink);font:400 34px/1.15 Lalezar;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px}.secs svg{height:160px}.secs [aria-pressed=true]{background:var(--sun);box-shadow:0 0 0 7px var(--fire)}
 .map{display:grid;grid-template-columns:repeat(5,1fr);gap:26px 22px;margin:34px 0}.map button{position:relative;height:270px;color:var(--ink);padding:24px 22px;display:flex;flex-direction:column;font-size:23px;line-height:1.3}.map button b{font:400 38px/1.15 Lalezar;margin:8px 0 auto}.map button i{font:400 52px/1 Lalezar;color:var(--fire)}.map button:hover{translate:0 -6px}.map .ok{background:var(--sun)}.map .ok i{color:var(--ink)}
 .dlg .all{max-height:560px;overflow-y:auto;padding-left:14px}.dlg{position:absolute;left:50%;top:50%;translate:-50% -50%;width:1120px;max-height:820px;padding:48px 64px;color:var(--ink);font-size:30px;line-height:1.45}.dlg h1{font-size:60px!important}.dlg .one{padding:18px 0;border-bottom:3px dashed #CDBE9F}.dlg .one b{font-size:31px}.dlg .kind{display:inline-block;background:var(--ink);color:var(--cream);border-radius:10px;padding:2px 16px;font-size:23px;margin-inline-end:12px}.dlg small{display:block;font-size:23px;color:var(--mute)}.dlg a{color:#A32C06;font-size:24px}.dlg .bar{margin-top:26px}.dlg .back{box-shadow:inset 0 0 0 3px var(--ink)!important}
 .dlg .num{font:400 128px/1.1 Lalezar;color:var(--red)}
@@ -172,7 +172,8 @@ mark{background:linear-gradient(#0000 18%,#FFD93B 18% 88%,#0000 88%) right/0 100
   <section id="end" aria-hidden="true"></section>
   <section id="over"></section>
 </main>
-<script src="data.js?6"></script>
+<script src="data.js?7"></script>
+<script src="sectors.js?1"></script>
 <script>
 const $=id=>document.getElementById(id),$$=(q,e=document)=>[...e.querySelectorAll(q)];
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
@@ -200,15 +201,24 @@ const US=[face('s','#D9A070','#FF5A1F','#E3D6F7'),face('h','#E3B189','#5B3FA8','
 /* الحالة: بتفضل لو الصفحة اتعملها تحديث في نص الاجتماع */
 const Q=Object.assign({name:'',sec:0,goals:[],ch:{},us:{},price:350,cost:140,ship:45,budget:300,cpo:null,done:[]},JSON.parse(sessionStorage.getItem('mg2')||'{}'));
 const save=()=>sessionStorage.setItem('mg2',JSON.stringify(Q));
-const sec=()=>SECTORS[Q.sec],shop=()=>esc(Q.name||'متجرك');
+const sec=()=>SECTORS[Q.sec],shop=()=>esc(Q.name||X().place||'متجرك'),X=()=>sec().x||{};
+/* محتوى المجال: كلام المتجر بيتبدّل، وبعده خطوات المجال نفسه. بنبدأ كل مرة من الأصل */
+const ORIG=[ST,LEARN].map(o=>JSON.stringify(o)),word=t=>(X().words||[]).reduce((t,[a,b])=>t.replaceAll(a,b),t);
+function applySec(){
+  const x=X();ST.splice(0,ST.length,...JSON.parse(word(ORIG[0])));Object.assign(LEARN,JSON.parse(word(ORIG[1])));
+  for(const k in x.st){const [a,b]=k.split('.');Object.assign(b?ST[a].steps[b]:ST[a],x.st[k])}
+  for(const k in x.learn)for(const i in x.learn[k])Object.assign(LEARN[k].o[i],x.learn[k][i]);
+  if(x.cpa)for(const k in LEARN)for(const o of LEARN[k].o)o[2]=+(o[2]*x.cpa/90).toFixed(1); // طلب المطعم أرخص من طلب المتجر
+}
+applySec();
 /* اختيارات العميل: مفيش اختيار مرفوض، وكل واحد بيكمّل معاه في اللي بعده */
 const ch=k=>Q.ch[k]??best(at_(k)),at_=k=>{const [a,b]=k.split('.');return ST[a].steps[b]};
 const best=s=>s.k==='race'?1:s.k==='chat'?0:s.a;
 const opts=s=>s.k==='chat'?GOALS:s.k==='quad'?s.q.map(x=>x[0]):s.k==='guess'?s.bars.map(b=>b[0]):s.k==='race'?['نوقفه','نستنى ونراقب']:s.o;
 const goal=()=>Q.goals[0]??0,goalsText=()=>Q.goals.length?Q.goals.map(i=>GOALS[i]).join('، وبعدها '):GOALS[0];
-const BASE=90,cost=()=>BASE+Object.entries(Q.ch).reduce((n,[k,v])=>n+LEARN[k].o[v][2],0); // مثال للتوضيح
+const BASE=()=>X().cpa||90,cost=()=>+Object.entries(Q.ch).reduce((n,[k,v])=>n+LEARN[k].o[v][2],BASE()).toFixed(1); // مثال للتوضيح
 const VARS={b0:()=>sec().b,b:()=>sec()['abc'[ch('1.1')]],msg:()=>opts(at_('0.5'))[ch('0.5')],ad:()=>opts(at_('4.4'))[ch('4.4')],plat:()=>opts(at_('8.1'))[ch('8.1')],
- hook:()=>['خايف تندم؟','نقدّم لكم متجرنا','خصم لفترة محدودة'][ch('5.0')],hookn:()=>['نوقّفه بحاجة تخصّه، ونقول الفكرة بدري.','بنعرّفه بينا الأول.','بنبدأ بالعرض على طول.'][ch('5.0')]};
+ place:()=>X().place,worry:()=>X().worry||'الضمان',hook:()=>(X().hook||['خايف تندم؟','نقدّم لكم متجرنا','خصم لفترة محدودة'])[ch('5.0')],hookn:()=>['نوقّفه بحاجة تخصّه، ونقول الفكرة بدري.','بنعرّفه بينا الأول.','بنبدأ بالعرض على طول.'][ch('5.0')]};
 const fill=t=>String(t).replace(/\{(\w+)\}/g,(m,k)=>VARS[k]?.()??sec()[k]??m);
 const N=x=>Math.round(x).toLocaleString('en'),list=x=>[].concat(x);
 const GOALS=['مبيعات أكتر','الناس تعرفني','عملائي يرجعوا'];
@@ -219,11 +229,14 @@ function art(a=sec().col[0],b=sec().col[1],shape=sec().shape){
    bottle:`<rect x="36" y="4" width="28" height="30" rx="4" fill="${b}"/><rect x="42" y="34" width="16" height="12" fill="#0003"/><rect x="14" y="46" width="72" height="100" rx="12" fill="${a}"/><rect x="22" y="54" width="10" height="84" rx="5" fill="#fff6"/><rect x="36" y="82" width="42" height="34" rx="3" fill="#fff"/><path d="M44 94h26M48 104h18" stroke="${b}" stroke-width="3"/>`,
    dress:`<path d="M38 14q12 9 24 0l24 22-10 26-8-5 14 86H18l14-86-8 5-10-26Z" fill="${a}"/><path d="M50 19v124" stroke="${b}" stroke-width="3"/><path d="M38 14q12 9 24 0l-5 16H43Z" fill="${b}"/><path d="M33 62l-9 74M67 62l9 74" stroke="#fff3" stroke-width="3"/><path d="M20 137h60" stroke="#E9C46A" stroke-width="4"/>`,
    bag:`<path d="M18 26h64l6 116H12Z" fill="${a}"/><path d="M18 26h64l-4-18H22Z" fill="${b}"/><rect x="28" y="56" width="44" height="54" rx="6" fill="#fff"/><ellipse cx="50" cy="76" rx="11" ry="14" fill="${b}"/><path d="M53 63q-8 13-5 26" stroke="#fff" stroke-width="3" fill="none"/><path d="M36 100h28" stroke="${b}" stroke-width="4"/>`,
-   jar:`<rect x="18" y="38" width="64" height="30" rx="6" fill="${b}"/><path d="M26 44v18M36 44v18M46 44v18M56 44v18M66 44v18" stroke="#fff4" stroke-width="3"/><rect x="10" y="68" width="80" height="70" rx="16" fill="${a}"/><rect x="18" y="76" width="9" height="52" rx="4" fill="#fff7"/><rect x="36" y="86" width="42" height="32" rx="4" fill="#fff"/><path d="M44 97h26M48 107h18" stroke="${b}" stroke-width="3"/>`}[shape]}</svg>`;
+   jar:`<rect x="18" y="38" width="64" height="30" rx="6" fill="${b}"/><path d="M26 44v18M36 44v18M46 44v18M56 44v18M66 44v18" stroke="#fff4" stroke-width="3"/><rect x="10" y="68" width="80" height="70" rx="16" fill="${a}"/><rect x="18" y="76" width="9" height="52" rx="4" fill="#fff7"/><rect x="36" y="86" width="42" height="32" rx="4" fill="#fff"/><path d="M44 97h26M48 107h18" stroke="${b}" stroke-width="3"/>`,
+   burger:`<path d="M10 70Q12 28 50 28T90 70Z" fill="${a}"/><path d="M30 46h.1M46 38h.1M62 42h.1M74 54h.1M42 54h.1" stroke="#FFF3D6" stroke-width="6" stroke-linecap="round"/><path d="M6 76q11 12 22 0t22 0 22 0 22 0v10H6Z" fill="#6FA63A"/><path d="M16 84h68l-14 16Z" fill="#FFC93C"/><rect x="8" y="92" width="84" height="18" rx="9" fill="${b}"/><path d="M12 114h76v8q0 14-14 14H26q-14 0-14-14Z" fill="${a}"/>`,
+   cup:`<path d="M20 34h60l-7 104q-1 6-7 6H34q-6 0-7-6Z" fill="${a}"/><rect x="14" y="22" width="72" height="14" rx="5" fill="${b}"/><path d="M26 10h48l4 12H22Z" fill="${b}"/><path d="M23.500 66h53l-3 44h-47Z" fill="${b}"/><ellipse cx="50" cy="88" rx="10" ry="13" fill="${a}"/><path d="M53 76q-7 12-4 24" stroke="${b}" stroke-width="3" fill="none"/>`,
+   tube:`<path d="M18 10h64l-8 104H26Z" fill="${a}"/><path d="M18 10h64l-1 10H19Z" fill="#0002"/><rect x="30" y="114" width="40" height="28" rx="5" fill="${b}"/><path d="M50 38v34M33 55h34" stroke="${b}" stroke-width="13"/><path d="M36 92h28" stroke="${b}" stroke-width="4"/>`}[shape]}</svg>`;
 }
 const pos=(l,t,r=0,x='')=>`style="left:${l}px;top:${t}px;--r:${r}deg;${x}"`;
 const RIVALS=[['الأرخص!','خصم 50%','#D7263D','#fff',['#FFD166','#5B0E18'],'بعت لهم 3 مرات ومحدش رد'],['أقل سعر','عروض كل يوم','#0E6BA8','#fff',['#BFE4FF','#06304B'],'اتأخروا عليّا أسبوع كامل'],['جودة عالية','الأصلي وبس','#17130F','#E9C46A',['#E9C46A','#5A4310'],'طلبت أرجّعه، قالوا مفيش ضمان']];
-const CHAT=[[0,'عايز توصل لإيه في 90 يوم؟'],[1,''],[0,'الناس بتعرفك منين دلوقتي؟'],[1,'أغلبهم من ترشيح حد يعرفوه'],[0,'وإيه اللي بيخلّيهم يترددوا؟'],[1,'بيسألوا كتير عن الضمان']];
+const CHAT=[[0,'عايز توصل لإيه في 90 يوم؟'],[1,''],[0,'الناس بتعرفك منين دلوقتي؟'],[1,'أغلبهم من ترشيح حد يعرفوه'],[0,'وإيه اللي بيخلّيهم يترددوا؟'],[1,'بيسألوا كتير عن {worry}']];
 const QC=[[610,130,'#CFE9DB'],[60,130,'#E3D6F7'],[610,540,'#FFE59A'],[60,540,'#FFD0BD']];
 const PIL=[['نفيدهم','#FFD84A'],['نطمّنهم','#C9B6F2'],['نقرّب منهم','#A9DCC0'],['نبيع لهم','#FF9A6B']];
 const MIX=[[10,9,6,5],[13,7,6,4],[8,8,10,4]],mix=()=>MIX[goal()]; // أيام كل موضوع حسب أهم هدف
@@ -237,11 +250,11 @@ const margin=()=>Q.price-Q.cost-Q.ship;
 const month=(q=Q,m=margin())=>{const sp=q.budget*30,o=sp/q.cpo;return {sp,o,sales:o*q.price,net:Math.round(o*m-sp)}}; // من غير تقريب الطلبات عشان حد الخسارة يطلع صفر بالظبط
 
 function poster(k){
-  const [a,b]=sec().col,[mh,ms,mt,mf]=MSG[ch('0.5')],P=art().replace('<svg ','<svg x="150" y="250" width="240" height="340" ');
+  const [a,b]=sec().col,[mh,ms,mt,mf]=(X().msg||MSG)[ch('0.5')],P=art().replace('<svg ','<svg x="150" y="250" width="240" height="340" ');
   return `<svg viewBox="0 0 540 730">${k<0?`<rect width="540" height="730" fill="#F4ECDA"/><text x="270" y="380" text-anchor="middle" font-size="40" fill="#8A7B9F" font-weight="800">ورقة فاضية</text>`:
    k===0?`<rect width="540" height="730" fill="#FFF7D6"/><g font-family="Playpen Sans Arabic" text-anchor="middle" fill="#1B0F3D"><text x="270" y="230" font-size="40">خايف من إيه؟</text><text x="270" y="300" font-size="40">${mf}</text><path d="M270 330v70m-18-20 18 22 18-22" stroke="#C7290A" stroke-width="6" fill="none"/><text x="270" y="480" font-size="54" font-weight="700" fill="#C7290A">${mh}</text></g>`:
    k===1?`<rect width="540" height="730" fill="#FCFAF5"/><g fill="none" stroke="#5C5570" stroke-width="4" stroke-linecap="round"><path d="M70 92q190-9 398 3M74 98v78q190 7 392-2l2-80M150 250q118-8 240 2l-3 332q-120 7-235-1ZM152 252l236 330M388 254 154 582M140 632q130-7 262 1v62q-130 6-260 0Z"/></g><g font-family="Playpen Sans Arabic" text-anchor="middle" font-size="32" fill="#5C5570"><text x="270" y="146">الجملة هنا</text><text x="270" y="674">اطلب</text></g>`:
-   `<defs><linearGradient id="pg1" x2="0" y2="1"><stop stop-color="${b}"/><stop offset="1" stop-color="#140A2E"/></linearGradient><radialGradient id="pg2"><stop stop-color="#FFE9B0" stop-opacity=".75"/><stop offset="1" stop-color="#FFE9B0" stop-opacity="0"/></radialGradient></defs><rect width="540" height="730" fill="url(#pg1)"/><circle cx="270" cy="410" r="260" fill="url(#pg2)"/><ellipse cx="270" cy="592" rx="150" ry="20" fill="#0006"/>${P}<g text-anchor="middle" font-family="Lalezar"><text x="270" y="${k>2?152:130}" font-size="${k>2?92:58}" fill="#FFC700">${mh}</text>${k>2?`<text x="270" y="206" font-family="Tajawal" font-weight="800" font-size="30" fill="#FFF6E6">${ms}</text><g transform="translate(424 330) rotate(12)"><circle r="66" fill="#FF5A1F"/><circle r="56" fill="none" stroke="#FFF6E6" stroke-width="3" stroke-dasharray="7 6"/><text y="-2" font-size="34" fill="#FFF6E6">${mt[0]}</text><text y="30" font-size="25" fill="#FFF6E6">${mt[1]}</text></g>`:''}<rect x="150" y="632" width="240" height="66" rx="33" fill="#FFF6E6"/><text x="270" y="677" font-size="36" fill="#1B0F3D">اطلب دلوقتي</text></g>`}</svg>`;
+   `<defs><linearGradient id="pg1" x2="0" y2="1"><stop stop-color="${b}"/><stop offset="1" stop-color="#140A2E"/></linearGradient><radialGradient id="pg2"><stop stop-color="#FFE9B0" stop-opacity=".75"/><stop offset="1" stop-color="#FFE9B0" stop-opacity="0"/></radialGradient></defs><rect width="540" height="730" fill="url(#pg1)"/><circle cx="270" cy="410" r="260" fill="url(#pg2)"/><ellipse cx="270" cy="592" rx="150" ry="20" fill="#0006"/>${P}<g text-anchor="middle" font-family="Lalezar"><text x="270" y="${k>2?152:130}" font-size="${k>2?92:58}" fill="#FFC700">${mh}</text>${k>2?`<text x="270" y="216" font-family="Tajawal" font-weight="800" font-size="30" fill="#FFF6E6">${ms}</text><g transform="translate(424 330) rotate(12)"><circle r="66" fill="#FF5A1F"/><circle r="56" fill="none" stroke="#FFF6E6" stroke-width="3" stroke-dasharray="7 6"/><text y="-2" font-size="34" fill="#FFF6E6">${mt[0]}</text><text y="30" font-size="25" fill="#FFF6E6">${mt[1]}</text></g>`:''}<rect x="150" y="632" width="240" height="66" rx="33" fill="#FFF6E6"/><text x="270" y="677" font-size="36" fill="#1B0F3D">اطلب دلوقتي</text></g>`}</svg>`;
 }
 
 /* أشكال الخطوات: v الشكل، do الضغطة، auto يكمّل عن العميل */
@@ -250,7 +263,7 @@ const K={
 chat:{
  v:()=>GOALS.map((g,i)=>`<button class="paper pin goal" data-a="act" data-v="${i}" ${pos(70,130+i*118,[-.8,.6,-.5][i])}>${g}</button>`).join('')+
   `<div class="phone"><div><header>${US[0]}<span>مدير حسابك<small>جلسة التعارف</small></span></header><div class="msgs">${CHAT.map(([m,t],i)=>`<div class="m ${m?'me':i?'':'in'}">${t}</div>`).join('')}</div></div></div>
-   <div class="paper pin pad come" style="--r:1.2deg"><b>اللي كتبناه</b><div class="hand"><p id="pg"></p><p>• بييجوا بالترشيح</p><p>• قلقانين من الضمان</p><p>• نكلّم 5 من عملاءه</p></div></div>`,
+   <div class="paper pin pad come" style="--r:1.2deg"><b>اللي كتبناه</b><div class="hand"><p id="pg"></p><p>• بييجوا بالترشيح</p><p>• بيسألوا عن {worry}</p><p>• نكلّم 5 من عملاءه</p></div></div>`,
  paint(z){$$('.goal',z).forEach((b,i)=>{const n=Q.goals.indexOf(i);b.ariaPressed=n>=0;b.dataset.n=n<0?'':n+1});
   $('pg').textContent='• الأهم: '+GOALS[goal()];$$('.m',z)[1].textContent='عايز: '+goalsText()},
  async do(v,s,z){const g=Q.goals;if(!g.includes(v))g.push(v);else if(g.length>1)g.splice(g.indexOf(v),1);
@@ -268,7 +281,7 @@ flip:{
   busy=true;await wait(700);z.classList.add('hl');await wait(700);$$('.come',z)[0].classList.add('in');finish()},
  auto:all},
 ads:{
- v:s=>RIVALS.map(([h,x,bg,c,b,q],i)=>{const l=810-i*370;return `<div class="paper pin ad" ${pos(l+12,140,[1,-1.2,.8][i])}><div class="pic" style="background:${bg};color:${c}"><b>${h}</b>${art(...b)}<em>${x}</em></div></div>
+ v:s=>RIVALS.map(([h,x,bg,c,b,q],i)=>{if(X().rivals)[h,x,q]=X().rivals[i];const l=810-i*370;return `<div class="paper pin ad" ${pos(l+12,140,[1,-1.2,.8][i])}><div class="pic" style="background:${bg};color:${c}"><b>${h}</b>${art(...b)}<em>${x}</em></div></div>
   <button class="paper rev" data-a="act" data-v="${i}" ${pos(l,506,[-1.6,1.2,-1][i])}><small><span>تقييم على منافس ${i+1}</span><s aria-label="نجمة من خمسة">★☆☆☆☆</s></small><p class="hand">${q}</p><span class="ear">علّم على الشكوى</span><svg viewBox="0 0 344 128" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M40 60C36 10 306 2 318 56S70 128 34 76C24 48 90 14 190 12"/></svg></button>`}).join('')+`<div class="paper pin note found come" style="--r:-.8deg">${s.note}</div>`,
  async do(v,s,z){const b=$$('.rev',z)[v];if(b.classList.contains('open'))return;b.classList.add('open');const n=opened();if(n<3){tell(`علّمنا على ${n} من 3.`);return}
   busy=true;await wait(1000);$$('.come',z)[0].classList.add('in');finish()},
@@ -321,7 +334,7 @@ cal:{
   const n=opened();if(n<4){tell(`نزّلنا ${n} من 4 مواضيع.`);return}busy=true;await wait(1000);finish()},
  auto:all},
 art:{
- v:()=>`<div class="paper pin poster" id="poster" style="--r:-.8deg">${poster(-1)}</div>`+STG.map(([a,b],i)=>`<button class="paper pin stg" data-a="act" data-v="${i}" ${pos(716,150+i*192,[.8,-.7,.6,-.8][i])}><b>${i+1}. ${a}</b>${b}</button>`).join(''),
+ v:()=>`<div class="paper pin poster" id="poster" style="--r:-.8deg">${poster(-1)}</div>`+JSON.parse(word(JSON.stringify(STG))).map(([a,b],i)=>`<button class="paper pin stg" data-a="act" data-v="${i}" ${pos(716,150+i*192,[.8,-.7,.6,-.8][i])}><b>${i+1}. ${a}</b>${b}</button>`).join(''),
  async do(v,s,z){const n=opened();if(n>3||v<n)return;$$('.stg',z)[n].classList.add('open');$('poster').innerHTML=poster(n);if(n<3){tell(`خلّصنا ${n+1} من 4 مراحل.`);return}busy=true;await wait(900);finish()},
  auto:all},
 race:{
@@ -332,17 +345,17 @@ race:{
  paint(z,v){$$('.ctl button',z).forEach((b,i)=>{b.classList.toggle('note',i===v);b.ariaPressed=i===v});$('r2').style.strokeDashoffset=v?0:1;$('r4').setAttribute('opacity',0);$$('.stopped',z)[0].classList.toggle('in',!v)},
  async auto(s){const z=zone();if(!$$('[data-v="2"]',z).length)await this.do(0,s,z);await wait(500);this.do(2,s,z)}},
 calc:{
- v:()=>form('ربح الطلب الواحد',[['price','سعر البيع'],['cost','تمن المنتج عليك'],['ship','الشحن والتغليف والدفع']]),
+ v:()=>form('ربح الطلب الواحد',['price','cost','ship'].map((k,i)=>[k,(X().calc||['سعر البيع','تمن المنتج عليك','الشحن والتغليف والدفع'])[i]])),
  res(){const m=margin();return m>0?`<div class="up">بيفضل لك من الطلب<b>${N(m)} ر.س</b></div><div>أقصى مبلغ إعلان للطلب<b>${N(m)} ر.س</b><small>أكتر من كده تبقى خسارة</small></div><div>عشان ما تخسرش، كل ريال إعلان لازم يرجّع<b>${(Math.ceil(Q.price/m*10)/10).toFixed(1)} ر.س</b><small>مبيعات</small></div><small>قبل الإيجار والمرتبات والضريبة</small>`
    :`<div>بيفضل لك من الطلب<b>${N(m)} ر.س</b></div><div>الطلب خسران قبل ما نعمل أي إعلان.<br>لازم نراجع السعر أو التكلفة الأول.</div>`},
  do(){show(this)},auto(){show(this)}},
 money:{
- v:()=>form('فلوس شهر كامل',[['budget','ميزانية الإعلان في اليوم'],['cpo','تكلفة الطلب من الإعلان']]).replace('</div>',`<p style="font-size:26px;margin-top:26px">الطلب بيفضل منه <b>${N(margin())} ر.س</b> قبل الإعلان. ده اللي حسبناه في الاستراتيجية.</p><p style="font-size:26px;margin-top:18px">تكلفة الطلب هنا طالعة من اختياراتك: بدأنا بـ<b>${BASE}</b>، وبقت <b>${cost()}</b>. مثال للتوضيح، وتقدر تغيّرها.</p></div>`),
+ v:()=>form('فلوس شهر كامل',[['budget','ميزانية الإعلان في اليوم'],['cpo','تكلفة الطلب من الإعلان']]).replace('</div>',`<p style="font-size:26px;margin-top:26px">الطلب بيفضل منه <b>${N(margin())} ر.س</b> قبل الإعلان. ده اللي حسبناه في الاستراتيجية.</p><p style="font-size:26px;margin-top:18px">تكلفة الطلب هنا طالعة من اختياراتك: بدأنا بـ<b>${BASE()}</b>، وبقت <b>${cost()}</b>. مثال للتوضيح، وتقدر تغيّرها.</p></div>`),
  res(){const c=Q.cpo??cost();if(c<1)return '<div>اكتب تكلفة الطلب الأول.</div>';const {sp,o,sales,net}=month({...Q,cpo:c});return `<div>هتدفع في الإعلانات<b style="color:var(--ink)">${N(sp)} ر.س</b></div><div>لو تكلفة الطلب ثبتت، هييجي لك حوالي<b style="color:var(--ink)">${N(o)} طلب</b><small>مبيعاتهم ${N(sales)} ر.س</small></div><div>كل ريال إعلان رجّع<b style="color:var(--ink)">${sp?(sales/sp).toFixed(1):'0'} ر.س</b><small>مبيعات، مش ربح</small></div><div class="${net>0?'up':''}">${net>0?'فضل لك':net<0?'خسرت':'لا كسبت ولا خسرت'}<b>${N(Math.abs(net))} ر.س</b><small>حساب للتوضيح، مش وعد</small></div>`},
  do(){show(this)},auto(){show(this)}}
 };
 async function all(){const s=step(),z=zone(),n=(s.cards||s.rows||s.blocks||{length:s.k==='ads'?3:4}).length;for(let i=0;i<n;i++){this.do(i,s,z);await wait(320)}}
-const form=(t,f)=>`<div class="paper pin sheet" style="--r:.4deg"><h3>${t}</h3>${f.map(([k,l])=>`<label>${l} (ر.س)<input type="number" min="0" max="1000000" inputmode="numeric" data-f="${k}" value="${Q[k]??cost()}"></label>`).join('')}<button class="go" data-a="act">احسبها</button></div><div class="paper pin note res wait" style="--r:-.6deg"></div>`;
+const form=(t,f)=>`<div class="paper pin sheet" style="--r:.4deg"><h3>${t}</h3>${f.map(([k,l])=>`<label>${l} (ر.س)<input type="number" min="0" max="1000000" step="any" inputmode="numeric" data-f="${k}" value="${Q[k]??cost()}"></label>`).join('')}<button class="go" data-a="act">احسبها</button></div><div class="paper pin note res wait" style="--r:-.6deg"></div>`;
 function show(k){const r=$$('.res',zone())[0];r.classList.remove('wait');r.innerHTML=k.res();if(!done.has(at))finish()}
 addEventListener('input',e=>{const f=e.target.dataset?.f;if(!f)return;Q[f]=Math.min(1e6,Math.max(0,+e.target.value||0));save();const r=$$('.res',zone())[0];if(!r.classList.contains('wait'))r.innerHTML=K[step().k].res()});
 
@@ -423,7 +436,7 @@ function learn(){
   over(`<div class="bar" style="justify-content:space-between"><span class="lead">${L.fact||multi?'نتعلّم من اختياراتك':L.o[v][2]?`اختيارك ينفع، بس فيه أقوى منه: <b>${fill(opts(s)[best(s)])}</b>`:'اختيارك هو الأقوى هنا'}</span><span class="lead">${li+1} من ${ks.length}</span></div><h1 tabindex="-1" style="font-size:54px">${fill(s.k==='race'?'يوم 3 والإعلان خسران. نعمل إيه؟':s.k==='quad'?`«${s.loose}»: نحطها فين؟`:multi?'إنت عايز إيه؟':s.ask)}</h1>
   <div class="cmp ${n>3?'many':''}" style="grid-template-columns:repeat(${n},1fr)">${opts(s).map((t,i)=>{const [a,w,c]=L.o[i],m=mine(i),open=m||seen.has(i);
    return `<div class="paper op ${m?'me':''}"><small class="bdg">${m?multi?`اختيارك رقم ${Q.goals.indexOf(i)+1}`:Q.us[k]?'اخترناه لك':L.fact?'تخمينك':'اختيارك':'لو كنت اخترت'}</small><b>${fill(t)}</b>${open?`<div><i>${L.fact?'الحقيقة':m?'اللي هيحصل':'كان هيحصل'}</i>${fill(a)}</div><div><i>ليه؟</i>${fill(w)}</div>${L.fact?'':`<em class="${c?'up':''}">${L.chips?L.chips[i]:c?`كل طلب يكلّفك ${c} ر.س زيادة`:'من غير تكلفة زيادة'}</em>`}${m||L.fact?'':`<button data-a="swap" data-v="${i}">${multi?'خلّيه الأهم':'اختار ده بداله'}</button>`}`:`<button class="opn" data-a="peek" data-v="${i}">كان إيه هيحصل؟</button>`}</div>`}).join('')}</div>
-  <p class="lead sofar">${L.fact?'ده تخمين معلومة، فما غيّرش رحلتك.':multi?'مفيش هدف غلط. أول هدف بيحدد شكل الشهر، والباقي بييجي بعده.':`تكلفة الطلب في رحلتك لحد هنا: <b>${cost()} ر.س</b>، وبدأنا بـ${BASE}. أرقام للتوضيح، مش وعد.`}</p>
+  <p class="lead sofar">${L.fact?'ده تخمين معلومة، فما غيّرش رحلتك.':multi?'مفيش هدف غلط. أول هدف بيحدد شكل الشهر، والباقي بييجي بعده.':`تكلفة الطلب في رحلتك لحد هنا: <b>${cost()} ر.س</b>، وبدأنا بـ${BASE()}. أرقام للتوضيح، مش وعد.`}</p>
   <div class="bar"><button class="go" data-a="${last?S().proof?'proof':'nextSt':'learnNext'}">${last?S().proof?'مين عملها ونجح؟':after():'الاختيار اللي بعده'}</button>${li?'<button class="back" data-a="learnPrev">اللي قبله</button>':''}<button class="back" data-a="shut">ارجع للخلاصة</button></div>`);
 }
 let back=null;
@@ -431,11 +444,11 @@ function over(html){const o=$('over');if(o.hidden)back=document.activeElement;o.
 function shut(){$('over').hidden=true;$('rail').inert=at>5;$('end').inert=at<6;back?.focus?.({preventScroll:true})}
 const total=ST.flatMap(s=>s.steps),roles=new Set(total.map(s=>s.who)).size;
 function start(){at=-1;over(`<h1 tabindex="-1">مشروعك في 90 يوم</h1><p class="lead">هنمشي سوا على شغل التسويق كله، خطوة خطوة. وكل خطوة وراها مصدر تقدر تشوفه.</p>
-  <label class="lead" style="display:block;margin-top:26px">اسم متجرك<input class="nm" id="nm" maxlength="24" value="${esc(Q.name)}" placeholder="مثال: متجر الندى" autocomplete="off"></label><p class="lead">بتبيع إيه؟</p>
+  <label class="lead" style="display:block;margin-top:26px">اسم مشروعك<input class="nm" id="nm" maxlength="24" value="${esc(Q.name)}" placeholder="مثال: الندى" autocomplete="off"></label><p class="lead">مجالك إيه؟</p>
   <div class="secs">${SECTORS.map((s,i)=>`<button class="paper" data-a="sec" data-v="${i}" aria-pressed="${i===Q.sec}">${art(...s.col,s.shape)}${s.n}</button>`).join('')}</div><button class="go" data-a="begin">ابدأ الرحلة</button>`)}
 function map(){over(`<div class="bar" style="justify-content:space-between"><h1 tabindex="-1">رحلة ${shop()}</h1><div class="bar"><button class="back" data-a="start">البداية</button><button class="back" data-a="end">الخلاصة</button>${$('zones').innerHTML?'<button class="back" data-a="shut">ارجع للحيطة</button>':''}</div></div><p class="lead">10 محطات، و${total.length} خطوة شغل. اضغط على أي محطة.</p>
   <div class="map">${ST.map((s,i)=>`<button class="paper pin ${Q.done.includes(i)?'ok':''}" style="--r:${[-1,.8,-.5,1,-.8][i%5]}deg" data-a="open" data-v="${i}"><i>${i+1}</i><b>${s.n}</b><span>${s.day}</span><span>${Q.done.includes(i)?'خلصت':'6 خطوات'}</span></button>`).join('')}</div>`)}
-function end(){over(`<h1 tabindex="-1">خلاصة رحلة ${shop()}</h1><p class="lead">هدفك: ${goalsText()}. تكلفة الطلب من اختياراتك: ${cost()} ر.س (مثال). وراها ${total.length} خطوة شغل، و${roles} تخصصات، و${Object.keys(SRC).length} مصدر.</p>
+function end(){over(`<h1 tabindex="-1">خلاصة رحلة ${shop()}</h1><p class="lead">هدفك: ${goalsText()}. تكلفة الطلب من اختياراتك: ${cost()} ر.س (مثال). وراها ${total.length} خطوة شغل، و${roles} تخصصات، و${new Set(ST.flatMap(s=>s.steps.flatMap(x=>x.src))).size} مصدر.</p>
   <div class="fin">${ST.map((s,i)=>`<div><b>${i+1}. ${s.n} <small>(${s.day})</small></b>${fill(out(i))}</div>`).join('')}</div>
   <div class="bar noprint"><button class="go" data-a="print">اطبع أو احفظ PDF</button><button class="back" data-a="map">الرحلة كلها</button><button class="back" data-a="reset">عميل جديد</button></div>`)}
 const link=u=>u?`<a href="${u}" target="_blank" rel="noopener">افتح المصدر</a>`:'';
@@ -453,7 +466,7 @@ const A={
  proof(){const [n,x,num,m,by,u]=CASE[S().proof];over(`<div class="paper pin dlg" style="text-align:center"><h1 tabindex="-1">${n}</h1><p>${x}</p><div class="num">${num}</div><p><b>${m}</b></p><small style="margin-top:18px">النتيجة نشرتها ${by}. دليل إن الطريقة ممكنة، مش وعد بنفس الرقم. ${link(u)}</small><div class="bar" style="justify-content:center"><button class="go" data-a="nextSt">${after()}</button><button class="back" data-a="shut">رجوع</button></div></div>`)},
  nextSt(){st+1<ST.length?load(st+1):end()},
  map,start,end,shut,open(v){load(v)},
- sec(v){Q.sec=v;save();$$('.secs button').forEach((b,i)=>b.ariaPressed=i===v)},
+ sec(v){if(v!==Q.sec)Object.assign(Q,{sec:v,cpo:null,price:350,cost:140,ship:45},SECTORS[v].x?.money);applySec();save();$$('.secs button').forEach((b,i)=>b.ariaPressed=i===v)},
  begin(){Q.name=$('nm').value.trim();save();load(0)},
  print(){print()},reset(){sessionStorage.removeItem('mg2');location.replace(location.pathname)}
 };
